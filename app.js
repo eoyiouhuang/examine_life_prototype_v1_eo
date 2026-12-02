@@ -25,15 +25,21 @@
     moments: ['What made this moment stick with you?', 'Who would you want to share it with?']
   };
 
-  const DAYS = ['Studying', 'Working', 'Making things', 'Caring for others', 'Researching', 'Something else'];
+  const DAYS = ['Studying', 'Working', 'Making things', 'Doing art', 'Having fun', 'Caring for others', 'Researching', 'Something else'];
   const CURIOUS = ['Design', 'Technology', 'Psychology', 'Art and film', 'Relationships', 'Nature', 'Science', 'Music', 'Writing', 'My future'];
+  /* Eight types of imagination (Murray & Hunter model), in plain words */
   const PURPOSE = [
-    { label: 'School or work projects', cat: 'career' },
-    { label: 'Creative ideas', cat: 'art' },
-    { label: 'My future and choices', cat: 'career' },
-    { label: 'Understanding myself', cat: 'growth' },
-    { label: 'Just exploring', cat: 'moments' }
+    { id: 'effectuative', label: 'Combining ideas', desc: 'Mix things I already know into new concepts.', type: 'Effectuative', cat: 'career' },
+    { id: 'constructive', label: 'Planning and problem-solving', desc: 'Think step by step to solve problems, build models or test ideas.', type: 'Intellectual / Constructive', cat: 'career' },
+    { id: 'fantasy', label: 'Stories, art and fantasy', desc: 'Create original stories, art or scenes from scratch.', type: 'Imaginative fantasy', cat: 'art' },
+    { id: 'empathy', label: "Other people's perspectives", desc: "Step into someone else's shoes to understand how they feel.", type: 'Empathy', cat: 'growth' },
+    { id: 'strategic', label: 'My future and choices', desc: 'Picture what could happen, spot opportunities and weigh options.', type: 'Strategic', cat: 'career' },
+    { id: 'emotional', label: 'Feelings and moods', desc: 'Explore, shape or understand emotions.', type: 'Emotional', cat: 'growth' },
+    { id: 'dreams', label: 'Dreams', desc: 'Make sense of images, feelings and stories from my dreams.', type: 'Dreams', cat: 'art' },
+    { id: 'memory', label: 'Remembering the past', desc: 'Recall moments and fill in the details.', type: 'Memory reconstruction', cat: 'moments' }
   ];
+  /* Which part of the sky a curiosity belongs to (used for the core memory default) */
+  const CURIOUS_CAT = { design: 'career', technology: 'career', science: 'career', 'my future': 'career', psychology: 'growth', relationships: 'growth', 'art and film': 'art', music: 'art', writing: 'art', nature: 'moments' };
   const DEPTHS = [
     { id: 'dip',  name: 'Dip a toe', desc: 'One small question at a time, simplest words.' },
     { id: 'wade', name: 'Wade in', desc: 'Guided questions plus three ways of looking.', tag: 'suggested' },
@@ -87,7 +93,7 @@
   function fresh() {
     return {
       onboarded: false,
-      profile: { name: '', days: '', curious: [], purpose: '', depth: 'wade', roots: '' },
+      profile: { name: '', days: [], daysOther: '', curious: [], purposes: [], depth: 'wade', roots: '' },
       settings: { wren: true },
       memories: [],
       sessionStart: Date.now()
@@ -101,6 +107,8 @@
   }
 
   let S = load() || fresh();
+  if (!Array.isArray(S.profile.days)) S.profile.days = S.profile.days ? [S.profile.days] : [];
+  if (!Array.isArray(S.profile.purposes)) S.profile.purposes = [];
   const U = { screen: S.onboarded ? 'home' : 'welcome', f: {}, step: 0 };
 
   /* ---------- Helpers ---------- */
@@ -233,13 +241,13 @@
     </div><div class="spacer"></div><p class="tiny" style="text-align:center">Prototype · your memories stay in this browser</p>`, { settings: false });
 
   const HOW = [
-    { name: 'Keep', line: 'Every moment you keep becomes a star.', svg: `<svg class="illus" viewBox="0 0 280 160"><g class="rise">${star(140, 70, 6, '#F5C842', true)}</g>${star(60, 40, 2, '#F5C842')}${star(220, 50, 2, '#F5C842')}${star(90, 120, 1.5, '#F5C842')}<path d="M140 150 Q140 110 140 85" stroke="#F5C842" stroke-dasharray="3 5" stroke-opacity="0.6"/></svg>` },
-    { name: 'Connect', line: 'Stars that belong together form constellations.', svg: `<svg class="illus" viewBox="0 0 280 160"><polyline points="70,110 110,60 160,80 210,40" fill="none" stroke="#F5C842" stroke-opacity="0.7" stroke-width="1.5"/>${star(70, 110, 3.5, '#F5C842', true)}${star(110, 60, 3, '#F5C842', true)}${star(160, 80, 4.5, '#F5C842', true)}${star(210, 40, 3, '#F5C842', true)}</svg>` },
-    { name: 'Imagine', line: 'New ideas are old stars, joined in new ways.', svg: `<svg class="illus" viewBox="0 0 280 160"><line x1="70" y1="100" x2="210" y2="60" stroke="#F5C842" stroke-width="1.5" stroke-dasharray="4 4"/>${star(70, 100, 4, '#F5C842', true)}${star(210, 60, 4, '#F5C842', true)}<g class="glow">${star(140, 80, 7, '#F08A24', true)}</g></svg>` }
+    { name: 'Keep', sub: 'It starts with keeping your memories.', line: 'Every moment you keep becomes a star.', svg: `<svg class="illus" viewBox="0 0 280 160"><g class="rise">${star(140, 70, 6, '#F5C842', true)}</g>${star(60, 40, 2, '#F5C842')}${star(220, 50, 2, '#F5C842')}${star(90, 120, 1.5, '#F5C842')}<path d="M140 150 Q140 110 140 85" stroke="#F5C842" stroke-dasharray="3 5" stroke-opacity="0.6"/></svg>` },
+    { name: 'Connect', sub: 'Then it connects memory pieces to find new patterns.', line: 'Stars that belong together form constellations.', svg: `<svg class="illus" viewBox="0 0 280 160"><polyline points="70,110 110,60 160,80 210,40" fill="none" stroke="#F5C842" stroke-opacity="0.7" stroke-width="1.5"/>${star(70, 110, 3.5, '#F5C842', true)}${star(110, 60, 3, '#F5C842', true)}${star(160, 80, 4.5, '#F5C842', true)}${star(210, 40, 3, '#F5C842', true)}</svg>` },
+    { name: 'Imagine', sub: 'Finally, it turns those patterns into new ideas.', line: 'New ideas are old stars joined in new ways, mixed with new information, then tested and improved until they shine.', svg: `<svg class="illus" viewBox="0 0 280 160"><line x1="70" y1="100" x2="210" y2="60" stroke="#F5C842" stroke-width="1.5" stroke-dasharray="4 4"/>${star(70, 100, 4, '#F5C842', true)}${star(210, 60, 4, '#F5C842', true)}<g class="glow">${star(140, 80, 7, '#F08A24', true)}</g></svg>` }
   ];
   V.how = () => {
     const i = U.step || 0, h = HOW[i];
-    return shell(`<p class="muted" style="text-align:center">How imagining works</p>
+    return shell(`<div class="how-head"><h1>How imagining works</h1><p class="how-sub">${h.sub}</p></div>
       <div class="card fade" style="padding:22px;text-align:center;display:flex;flex-direction:column;gap:10px">${h.svg}<h2>${i + 1} · ${h.name}</h2><p class="lead">${h.line}</p></div>
       <div class="progress" style="width:80px;margin:0 auto">${HOW.map((_, k) => `<span class="${k <= i ? 'on' : ''}"></span>`).join('')}</div>
       ${U.why ? '<p class="note">Your brain imagines by taking pieces of what you remember and recombining them into something new. That is why keeping memories matters.</p>' : '<button class="link" data-act="why">Why does this work?</button>'}
@@ -247,11 +255,21 @@
       <button class="btn" data-act="howNext">${i < 2 ? 'Next' : 'Got it'}</button>`, { back: i === 0 ? 'welcome' : null, settings: false });
   };
 
+  V.meet = () => shell(`<div class="fade" style="display:flex;flex-direction:column;gap:14px">
+      ${wren(100)}
+      <h1 style="text-align:center">I'm Wren, your imagination guide</h1>
+      <p class="lead" style="text-align:center">The Examined Life is a place to keep the moments you live and turn them into new ideas. Here's how I'll help:</p>
+      ${[['+', 'Keep', 'Save moments, thoughts and ideas as stars, by typing or speaking.'],
+         ['✧', 'Connect', 'I link related memories and show you patterns you might have missed.'],
+         ['✦', 'Imagine', 'Ask "What if...?" and I help you build, test and improve new ideas, adding new information when it helps.']]
+        .map((t) => `<div class="card row" style="align-items:flex-start"><span style="font-size:22px;color:var(--yellow);width:28px;text-align:center;flex:none">${t[0]}</span><div><div class="title" style="font-size:16px">${t[1]}</div><div class="snippet" style="font-size:14.5px">${t[2]}</div></div></div>`).join('')}
+    </div><div class="spacer"></div><button class="btn" data-act="go" data-arg="promise">Next</button>`, { back: 'how', settings: false });
+
   V.promise = () => shell(`<div class="spacer"></div><div class="fade" style="display:flex;flex-direction:column;gap:16px">
       ${wren(90)}
-      <h1 style="text-align:center">My promises to you</h1>
+      <h1 style="text-align:center">My promises to you</h1><p class="muted" style="text-align:center;font-size:14.5px">While I help you keep, connect and imagine:</p>
       ${["I'll ask questions more than I give answers.", "I won't imagine for you until you choose a direction.", 'Your memories stay private and yours.'].map((t) => `<div class="row" style="align-items:flex-start"><svg width="18" height="18" viewBox="-9 -9 18 18" style="flex:none;margin-top:2px">${star(0, 0, 3, '#F5C842', true)}</svg><p class="lead">${t}</p></div>`).join('')}
-    </div><div class="spacer"></div><button class="btn" data-act="go" data-arg="profile">I'm ready</button>`, { back: 'how', settings: false });
+    </div><div class="spacer"></div><button class="btn" data-act="go" data-arg="profile">I'm ready</button>`, { back: 'meet', settings: false });
 
   /* Onboarding · Step 2 */
   V.profile = () => {
@@ -259,10 +277,12 @@
     const bar = `<div class="progress">${[0, 1, 2, 3, 4].map((k) => `<span class="${k <= i ? 'on' : ''}"></span>`).join('')}</div>`;
     let body = '';
     if (i === 0) body = `<h2>What should I call you?</h2><input type="text" id="name" data-bind placeholder="Your name or nickname" value="${esc(val('name', p.name))}" maxlength="30">`;
-    if (i === 1) body = `<h2>What fills most of your days?</h2><div class="chips">${DAYS.map((d) => chip(d, p.days === d, 'pickDays', d)).join('')}</div>`;
+    if (i === 1) body = `<h2>What fills most of your days?</h2><p class="muted">Pick as many as you like.</p><div class="chips">${DAYS.map((d) => chip(d, p.days.includes(d), 'pickDays', d)).join('')}</div>
+      ${p.days.includes('Something else') ? `<input type="text" id="daysOther" data-bind placeholder="What else fills your days?" value="${esc(val('daysOther', p.daysOther))}" maxlength="60">` : ''}`;
     if (i === 2) body = `<h2>What are you curious about lately?</h2><p class="muted">Pick up to three, or add your own.</p><div class="chips">${CURIOUS.concat(p.curious.filter((c) => !CURIOUS.includes(c))).map((d) => chip(d, p.curious.includes(d), 'pickCurious', d)).join('')}</div>
       <div class="row"><input type="text" id="customCurious" data-bind placeholder="Something else..." value="${esc(val('customCurious'))}"><button class="btn small ghost" data-act="addCurious">Add</button></div>`;
-    if (i === 3) body = `<h2>What would you like help imagining?</h2><div class="chips">${PURPOSE.map((d) => chip(d.label, p.purpose === d.label, 'pickPurpose', d.label)).join('')}</div>`;
+    if (i === 3) body = `<h2>What would you like help imagining?</h2><p class="muted">Pick any that fit. Based on the eight types of imagination (Murray &amp; Hunter).</p>
+      ${PURPOSE.map((d) => `<button class="card pick ${p.purposes.includes(d.id) ? 'on' : ''}" data-act="pickPurpose" data-arg="${d.id}" style="padding:11px 14px"><span class="pin ${p.purposes.includes(d.id) ? 'on' : ''}">${p.purposes.includes(d.id) ? '✓' : ''}</span><div class="title">${d.label}</div><div class="snippet" style="margin-top:3px">${d.desc}</div><div class="meta" style="margin-top:3px">${d.type}</div></button>`).join('')}`;
     if (i === 4) body = `<h2>How deep do you want to go?</h2>${DEPTHS.map((d) => `<button class="card pick ${p.depth === d.id ? 'on' : ''}" data-act="pickDepth" data-arg="${d.id}"><div class="title">${d.name}${d.tag ? ` · <span style="color:var(--yellow)">${d.tag}</span>` : ''}</div><div class="snippet">${d.desc}</div></button>`).join('')}<p class="muted" style="text-align:center">You can change this any time in Settings.</p>`;
     return shell(`${bar}${wren(70)}<div class="fade" style="display:flex;flex-direction:column;gap:12px">${body}</div><div class="spacer"></div>
       <button class="btn" data-act="profileNext">${i < 4 ? 'Next' : 'Continue'}</button>${i > 0 && i < 4 ? '<button class="link" data-act="profileSkip">Skip</button>' : ''}`, { back: i === 0 ? 'promise' : null, settings: false });
@@ -285,7 +305,13 @@
     const c = (S.profile.curious[0] || '').toLowerCase();
     return c ? `Think of a moment that changed how you see ${c === 'my future' ? 'your future' : c}.` : 'Think of a moment with something you love.';
   }
-  function defaultCat() { const p = PURPOSE.find((x) => x.label === S.profile.purpose); return p ? p.cat : 'moments'; }
+  function defaultCat() {
+    const c = (S.profile.curious[0] || '').toLowerCase();
+    if (CURIOUS_CAT[c]) return CURIOUS_CAT[c];
+    if (c) return guessCat(c);
+    const p = PURPOSE.find((x) => S.profile.purposes.includes(x.id));
+    return p ? p.cat : 'moments';
+  }
 
   V.core = () => {
     const cat = U.coreCat || defaultCat();
@@ -609,22 +635,23 @@
   A.go = (arg) => { if (arg === 'profile' || arg === 'how') U.step = 0; go(arg, { sel: null }); };
   A.noop = () => {};
   A.why = () => { U.why = true; render(); };
-  A.howNext = () => { if ((U.step || 0) < 2) { U.step++; U.why = false; render(); } else go('promise'); };
+  A.howNext = () => { if ((U.step || 0) < 2) { U.step++; U.why = false; render(); } else go('meet'); };
   A.returning = () => {
     if (!S.onboarded) { S.onboarded = true; save(); toast('Welcome back. Tip: load example memories in Settings.'); }
     go('home');
   };
-  A.pickDays = (a) => { S.profile.days = a; save(); render(); };
+  A.pickDays = (a) => { const d = S.profile.days; const k = d.indexOf(a); if (k >= 0) d.splice(k, 1); else d.push(a); save(); render(); };
   A.pickCurious = (a) => {
     const c = S.profile.curious; const i = c.indexOf(a);
     if (i >= 0) c.splice(i, 1); else if (c.length < 3) c.push(a); else toast('Up to three is plenty.');
     save(); render();
   };
   A.addCurious = () => { const v = (U.f.customCurious || '').trim(); if (v) { U.f.customCurious = ''; if (S.profile.curious.length >= 3) S.profile.curious.shift(); S.profile.curious.push(v); save(); } render(); };
-  A.pickPurpose = (a) => { S.profile.purpose = a; save(); render(); };
+  A.pickPurpose = (a) => { const d = S.profile.purposes; const k = d.indexOf(a); if (k >= 0) d.splice(k, 1); else d.push(a); save(); render(); };
   A.pickDepth = (a) => { S.profile.depth = a; save(); render(); };
   A.profileNext = () => {
     if (U.step === 0) { S.profile.name = (U.f.name || '').trim(); save(); }
+    if (U.step === 1) { S.profile.daysOther = S.profile.days.includes('Something else') ? (U.f.daysOther || '').trim() : ''; save(); }
     if (U.step < 4) { U.step++; render(); } else go('roots');
   };
   A.profileSkip = () => { U.step++; render(); };
